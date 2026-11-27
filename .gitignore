@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+
+# Private data: who owns the timesheet, and the hours carried over from the old page
+supabase/seeds/*_private_*.sql
+*.private.*
+/data/
+
+# Supabase command-line working files
+supabase/.temp/
+
+# Local preview settings for Claude
+.claude/
+
+# Dependencies and OS files
+node_modules/
+.DS_Store
+Thumbs.db

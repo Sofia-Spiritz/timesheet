@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Freelance Timesheet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f4fd0'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M16 10.5V16l3.6 2.4' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one working column. Clock on top, period totals under it, then the log as a ledger table. */
+:root {
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --ink: #17212e;
+  --muted: #5d6b7c;
+  --line: #d9dfe7;
+  --accent: #2f4fd0;
+  --accent-ink: #ffffff;
+  --money: #0d7a5c;
+  --stop: #c2362b;
+  --soft: #e8ecf8;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10161e; --surface: #18212c; --ink: #e8edf3; --muted: #94a2b3; --line: #2b3746;
+    --accent: #8aa0ff; --accent-ink: #0d1424; --money: #4fd0a5; --stop: #ff8177; --soft: #222e44;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10161e; --surface: #18212c; --ink: #e8edf3; --muted: #94a2b3; --line: #2b3746;
+  --accent: #8aa0ff; --accent-ink: #0d1424; --money: #4fd0a5; --stop: #ff8177; --soft: #222e44;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 26px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.money { color: var(--money); }
+
+header { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between; }
+header p { margin: 2px 0 0; color: var(--muted); }
+#status { font-size: 13px; color: var(--muted); }
+.account { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.account-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; font-size: 13px; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 22px; }
+
+/* sign-in */
+.signin { max-width: 420px; width: 100%; margin: 24px auto 0; }
+.signin form { display: flex; flex-direction: column; gap: 12px; }
+.signin p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.signin .error { color: var(--stop); font-size: 14px; margin: 0; }
+.rate-line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.panel-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+
+label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input, select, textarea {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 10px; width: 100%; min-width: 0;
+}
+textarea { resize: vertical; min-height: 40px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+button {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 7px;
+  padding: 8px 14px; font-weight: 500; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.stop { background: var(--stop); border-color: var(--stop); color: var(--surface); font-weight: 600; }
+button.small { padding: 4px 9px; font-size: 13px; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* rates */
+.rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; align-items: end; }
+.rates .result { display: flex; flex-direction: column; gap: 5px; }
+.rates .result strong { font-family: var(--font-display); font-size: 22px; line-height: 1.6; }
+.note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+
+/* clock */
+.clock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; align-items: center; }
+.clock-face { display: flex; flex-direction: column; gap: 4px; }
+#clockTime { font-family: var(--font-mono); font-size: clamp(36px, 9vw, 54px); line-height: 1.1; letter-spacing: -0.02em; }
+#clockSub { font-size: 14px; color: var(--muted); min-height: 21px; }
+.clock-form { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.clock-form .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.clock-form .row button { flex: 1 1 140px; padding-block: 10px; }
+.running #clockTime { color: var(--accent); }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.tile { border-top: 3px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+.tile .hours { font-family: var(--font-display); font-size: 24px; font-weight: 600; }
+.tile .amounts { font-size: 14px; }
+
+/* manual form */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.form-grid .wide { grid-column: 1 / -1; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+#formPreview { font-size: 14px; color: var(--muted); }
+details > summary { cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 17px; list-style-position: outside; margin-left: 18px; }
+details[open] > summary { margin-bottom: 14px; }
+
+/* log */
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.filters label { flex: 1 1 150px; max-width: 220px; }
+.table-wrap { overflow-x: auto; margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.r, th.r { text-align: right; }
+td.nowrap { white-space: nowrap; }
+td.desc { min-width: 200px; white-space: pre-wrap; overflow-wrap: anywhere; }
+tfoot td { font-weight: 600; border-bottom: 0; border-top: 2px solid var(--ink); }
+.chip { display: inline-block; background: var(--soft); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.actions { display: flex; gap: 6px; justify-content: flex-end; }
+.empty { padding: 28px 8px; text-align: center; color: var(--muted); }
+.empty strong { display: block; color: var(--ink); font-family: var(--font-display); font-size: 16px; margin-bottom: 4px; }
+
+/* by project */
+.projects { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.proj { display: grid; grid-template-columns: minmax(90px, 180px) minmax(0, 1fr) auto; gap: 12px; align-items: center; font-size: 14px; }
+.proj .name { overflow-wrap: anywhere; font-weight: 500; }
+.bar { height: 8px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+
+/* invoice */
+.inv-hint { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.inv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.inv-sheet { margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.inv-top { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; align-items: flex-start; }
+.inv-top .title { font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: 0.04em; }
+.inv-meta { text-align: right; font-size: 14px; }
+.inv-parties { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.inv-parties div, .inv-extra div { display: flex; flex-direction: column; gap: 2px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.inv-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.inv-sheet .table-wrap { margin-top: 0; }
+.inv-sheet table { min-width: 520px; }
+.inv-detail { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.inv-total { display: flex; justify-content: flex-end; gap: 18px; align-items: baseline; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+
+#toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 8px;
+  font-size: 14px; max-width: calc(100% - 32px); z-index: 20;
+}
+@media (max-width: 640px) {
+  .clock { grid-template-columns: 1fr; }
+  .proj { grid-template-columns: 1fr auto; }
+  .proj .bar { grid-column: 1 / -1; order: 3; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Freelance Timesheet</h1>
+      <p>Clock your hours, say what you did, and see what they are worth in pounds and rands.</p>
+    </div>
+    <div class="account">
+      <div id="status" role="status">Loading your timesheet…</div>
+      <div class="account-row" id="accountRow" hidden>
+        <span id="accountEmail"></span>
+        <button id="signOut" class="small" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="panel signin" id="signin" aria-labelledby="signinH" hidden>
+    <div class="panel-head"><h2 id="signinH">Sign in</h2></div>
+    <p id="signinText">This timesheet is private. Sign in to see and log your time.</p>
+    <form id="signinForm" autocomplete="on">
+      <label><span class="label">Email</span>
+        <input id="signinEmail" type="email" name="email" autocomplete="username" required></label>
+      <label><span class="label">Password</span>
+        <input id="signinPassword" type="password" name="password" autocomplete="current-password" required></label>
+      <p class="error" id="signinError" role="alert" hidden></p>
+      <button type="submit" class="primary" id="signinBtn">Sign in</button>
+    </form>
+  </section>
+
+  <main class="stack" id="app" hidden>
+
+  <section class="panel" aria-labelledby="ratesH">
+    <div class="panel-head"><h2 id="ratesH">Your rate</h2></div>
+    <div class="rates">
+      <label><span class="label">Hourly rate (£)</span>
+        <input id="rateGbp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 25.00"></label>
+      <label><span class="label">Rands per £1</span>
+        <input id="rateFx" type="number" min="0" step="0.0001" inputmode="decimal" placeholder="e.g. today's rate"></label>
+      <div class="result"><span class="label">Per hour in rands</span><strong class="num money" id="rateZar">R –</strong></div>
+      <button id="saveRates" class="primary" disabled>Save rate</button>
+    </div>
+    <div class="rate-line">
+      <span id="fxInfo"></span>
+      <button id="fxRefresh" class="small" type="button">Get the latest rate</button>
+    </div>
+    <p class="note">New entries use these rates. The rands rate is refreshed once a day when you open this page, and you can still type your own. Entries you already logged keep the rates they were logged at, so an exchange-rate change never rewrites past work. You can change the rates on a single entry by editing it.</p>
+  </section>
+
+  <section class="panel" id="clockPanel" aria-labelledby="clockH">
+    <div class="panel-head"><h2 id="clockH">Clock</h2><span class="muted num" id="clockSince"></span></div>
+    <div class="clock">
+      <div class="clock-face">
+        <div id="clockTime" class="num" aria-live="off">00:00:00</div>
+        <div id="clockSub" class="num">Not clocked in</div>
+      </div>
+      <div class="clock-form">
+        <label><span class="label">Project or task</span>
+          <input id="clockProject" list="projectList" placeholder="e.g. Client website" autocomplete="off"></label>
+        <label><span class="label">What you are working on</span>
+          <textarea id="clockDesc" rows="2" placeholder="Describe the work for this session"></textarea></label>
+        <div class="row">
+          <button id="clockBtn" class="primary" disabled>Clock in</button>
+          <button id="clockDiscard" hidden>Discard</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tiles" aria-label="Totals">
+    <div class="tile"><span class="label">Today</span><span class="hours num" id="tTodayH">0.00 h</span><span class="amounts num" id="tTodayA">£0.00 · R0.00</span></div>
+    <div class="tile"><span class="label">This week (Mon–Sun)</span><span class="hours num" id="tWeekH">0.00 h</span><span class="amounts num" id="tWeekA">£0.00 · R0.00</span></div>
+    <div class="tile"><span class="label">This month</span><span class="hours num" id="tMonthH">0.00 h</span><span class="amounts num" id="tMonthA">£0.00 · R0.00</span></div>
+  </section>
+
+  <section class="panel">
+    <details id="formDetails">
+      <summary id="formTitle">Add time by hand</summary>
+      <form id="entryForm" novalidate>
+        <div class="form-grid">
+          <label><span class="label">Date</span><input id="fDate" type="date" required></label>
+          <label><span class="label">Start</span><input id="fStart" type="time" required></label>
+          <label><span class="label">End</span><input id="fEnd" type="time" required></label>
+          <label><span class="label">Project or task</span><input id="fProject" list="projectList" placeholder="e.g. Client website" autocomplete="off"></label>
+          <label><span class="label">Rate (£/h)</span><input id="fGbp" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label><span class="label">Rands per £1</span><input id="fFx" type="number" min="0" step="0.0001" inputmode="decimal"></label>
+          <label class="wide"><span class="label">What you did</span><textarea id="fDesc" rows="2" placeholder="Describe the work done in this time"></textarea></label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="primary" id="fSave">Add entry</button>
+          <button type="button" id="fCancel" hidden>Cancel</button>
+          <span id="formPreview" class="num"></span>
+        </div>
+      </form>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="logH">
+    <div class="panel-head">
+      <h2 id="logH">Time log</h2>
+      <button id="exportBtn" class="small" hidden>Download CSV</button>
+    </div>
+    <div class="filters">
+      <label><span class="label">Period</span><select id="filterMonth"></select></label>
+      <label><span class="label">Project</span><select id="filterProject"></select></label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th><th>Time</th><th class="r">Hours</th><th>Project</th><th>What I did</th><th class="r">£</th><th class="r">R</th><th></th>
+        </tr></thead>
+        <tbody id="logBody"></tbody>
+        <tfoot id="logFoot"></tfoot>
+      </table>
+    </div>
+    <div id="logEmpty" class="empty"><strong>No time logged yet</strong>Clock in above, or add time by hand. Each entry shows its date, start and end time, hours, project, what you did, and its value in £ and R.</div>
+    <div id="projects" class="projects" hidden></div>
+  </section>
+
+  <section class="panel" aria-labelledby="invH">
+    <div class="panel-head">
+      <h2 id="invH">Invoice</h2>
+      <button id="invDownload" class="primary" disabled>Download invoice PDF</button>
+    </div>
+    <p class="inv-hint" id="invHint">The invoice bills the entries shown in the time log above. Change the period or project there to change what is billed.</p>
+    <div class="form-grid">
+      <label><span class="label">Invoice number</span><input id="invNumber" placeholder="e.g. INV-001" autocomplete="off"></label>
+      <label><span class="label">Invoice date</span><input id="invDate" type="date"></label>
+      <label><span class="label">Due date</span><input id="invDue" type="date"></label>
+      <label><span class="label">Lines</span>
+        <select id="invStyle"><option value="week" selected>One line per week</option><option value="entry">One line per entry</option><option value="project">One line per project</option></select></label>
+    </div>
+    <div class="inv-grid">
+      <label><span class="label">Your name or business</span><input id="invFrom" autocomplete="off"></label>
+      <label><span class="label">Client name</span><input id="invClient" autocomplete="off"></label>
+      <label><span class="label">Your address and contact details</span><textarea id="invFromDetails" rows="3"></textarea></label>
+      <label><span class="label">Client address and contact details</span><textarea id="invClientDetails" rows="3"></textarea></label>
+      <label><span class="label">Notes</span><textarea id="invNotes" rows="3" placeholder="e.g. Thank you. Payment due within 14 days."></textarea></label>
+    </div>
+    <div class="inv-sheet" id="invPreview" aria-label="Invoice preview"></div>
+  </section>
+  </main>
+</div>
+<datalist id="projectList"></datalist>
+<div id="toast" hidden role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
