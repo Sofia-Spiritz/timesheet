@@ -179,9 +179,13 @@
       var d = new Date(settings.fxUpdatedAt);
       parts.push('updated ' + shortDate(dateStr(d)) + ' at ' + timeStr(d));
     }
-    $('fxInfo').textContent = parts.length ? 'Saved rate: ' + parts.join(' · ') : 'No exchange rate saved yet.';
+    var text = parts.length ? 'Saved rate: ' + parts.join(' · ') : 'No exchange rate saved yet.';
+    if (fxFailed) text += parts.length ? ' · Today’s rate could not be fetched, so this saved rate is still in use.'
+      : ' Today’s rate could not be fetched. Type one in.';
+    $('fxInfo').textContent = text;
     $('fxRefresh').disabled = !db;
   }
+  var fxFailed = false;        // the last attempt to fetch a rate did not work
 
   /* ---------- daily exchange rate ---------- */
   // Mid-market GBP to ZAR from a public source, tried in order. Past entries keep their own rate.
@@ -218,9 +222,12 @@
     }
     fxBusy = true;
     fetchFx().then(function (r) {
+      fxFailed = false;
       return store.saveSettings({ fx: r.rate, fx_source: r.source, fx_updated_at: new Date().toISOString() })
         .then(function () { if (byHand) toast('Rate updated to R' + fmt(r.rate, 4) + ' per £1'); });
     }).catch(function () {
+      // Keep the last saved rate and say so on the page.
+      fxFailed = true; renderFxInfo();
       if (byHand) toast('Could not get a rate just now. You can type one in.');
     }).then(function () { fxBusy = false; });
   }
@@ -232,7 +239,7 @@
     if (g == null || f == null || !db) return;
     $('saveRates').disabled = true;
     var patch = { gbp_rate: g };
-    if (f !== settings.fx) { patch.fx = f; patch.fx_source = 'Typed by hand'; patch.fx_updated_at = new Date().toISOString(); }
+    if (f !== settings.fx) { fxFailed = false; patch.fx = f; patch.fx_source = 'Typed by hand'; patch.fx_updated_at = new Date().toISOString(); }
     store.saveSettings(patch)
       .then(function () { toast('Rate saved'); }, function (e) { writeFailed(e); renderRatePreview(); });
   });
