@@ -415,6 +415,11 @@
       var o = el('option', null, monthLabel(ym)); o.value = ym; ms.appendChild(o);
     });
     ms.value = filterMonth; if (ms.value !== filterMonth) { filterMonth = 'all'; ms.value = 'all'; }
+    var invoiceMonth = $('invMonth');
+    if (invoiceMonth) {
+      invoiceMonth.replaceChildren(...Array.from(ms.options, function (option) { return option.cloneNode(true); }));
+      invoiceMonth.value = filterMonth;
+    }
 
     var names = projectNames();
     var ps = $('filterProject'); ps.textContent = '';
@@ -425,7 +430,16 @@
     var dl = $('projectList'); dl.textContent = '';
     names.forEach(function (n) { var o = document.createElement('option'); o.value = n; dl.appendChild(o); });
   }
-  $('filterMonth').addEventListener('change', function () { filterMonth = this.value; renderLog(); });
+  ['filterMonth', 'invMonth'].forEach(function (id) {
+    var selector = $(id);
+    if (!selector) return;
+    selector.addEventListener('change', function () {
+      filterMonth = this.value;
+      $('filterMonth').value = filterMonth;
+      if ($('invMonth')) $('invMonth').value = filterMonth;
+      renderLog();
+    });
+  });
   $('filterProject').addEventListener('change', function () { filterProject = this.value; renderLog(); });
 
   function visibleEntries() {
@@ -562,6 +576,11 @@
       var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
       var mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
       var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+      if (filterMonth !== 'all') {
+        mon = new Date(Math.max(mon, new Date(d.getFullYear(), d.getMonth(), 1)));
+        sun = new Date(Math.min(sun, new Date(d.getFullYear(), d.getMonth() + 1, 0)));
+      }
+      if (mon.getTime() === sun.getTime()) return shortDate(dateStr(mon));
       return 'Week of ' + mon.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' to ' + shortDate(dateStr(sun));
     }
     if (style === 'project' || style === 'week') {
