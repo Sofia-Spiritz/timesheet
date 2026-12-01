@@ -584,10 +584,10 @@
     }
     var f = invoiceFields();
     var total = round2(lines.reduce(function (a, l) { return a + l.amount; }, 0));
-    var totals = sum(list);
+    var hours = list.reduce(function (a, e) { return a + hoursOf(e); }, 0);
     var period = list.length ? (list[0].date === list[list.length - 1].date ? 'Work on ' + shortDate(list[0].date)
       : 'Work from ' + shortDate(list[0].date) + ' to ' + shortDate(list[list.length - 1].date)) : '';
-    return { f: f, lines: lines, total: total, totalZar: totals.zar, hours: totals.min / 60, period: period, count: list.length,
+    return { f: f, lines: lines, total: total, hours: hours, period: period, count: list.length,
       date: shortDate($('invDate').value), due: shortDate($('invDue').value) };
   }
   function renderInvoice() {
@@ -643,7 +643,6 @@
     var tot = el('div', 'inv-total num');
     tot.appendChild(el('span', 'muted', fmt(m.hours, 2) + ' h'));
     tot.appendChild(el('span', null, 'Total due ' + gbp(m.total)));
-    tot.appendChild(el('span', null, 'ZAR equivalent ' + zar(m.totalZar)));
     box.appendChild(tot);
 
     if (m.f.invNotes) {
@@ -722,15 +721,13 @@
       doc.setDrawColor(215); doc.setLineWidth(0.15); doc.line(L, y - 2.2, R, y - 2.2);
       y += 1.5;
     });
-    need(33);
+    need(26);
     y += 3;
     font('normal', 9.5, true); doc.text('Total hours', 146, y, { align: 'right' });
     font('normal', 9.5); doc.text(fmt(m.hours, 2), R, y, { align: 'right' }); y += 8;
     doc.setDrawColor(60); doc.setLineWidth(0.3); doc.line(120, y - 5.5, R, y - 5.5);
     font('bold', 13); doc.text('Total due', 146, y + 1, { align: 'right' }); doc.text(latin(gbp(m.total)), R, y + 1, { align: 'right' });
-    y += 8;
-    font('normal', 10); doc.text('ZAR equivalent', 146, y, { align: 'right' }); doc.text(zar(m.totalZar), R, y, { align: 'right' });
-    y += 12;
+    y += 14;
     [['NOTES', m.f.invNotes]].forEach(function (p) {
       if (!p[1]) return;
       font('normal', 9.5);
