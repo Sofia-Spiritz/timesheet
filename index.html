@@ -298,9 +298,10 @@ tfoot td { font-weight: 600; border-bottom: 0; border-top: 2px solid var(--ink);
       <h2 id="invH">Invoice</h2>
       <button id="invDownload" class="primary" disabled>Download invoice PDF</button>
     </div>
-    <p class="inv-hint" id="invHint">The invoice bills the entries shown in the time log above. Change the period or project there to change what is billed.</p>
+    <p class="inv-hint" id="invHint">Billing month selects the work to include. Invoice date and due date are printed on the invoice. The time log’s project filter also applies.</p>
     <div class="form-grid">
       <label><span class="label">Invoice number</span><input id="invNumber" placeholder="e.g. INV-001" autocomplete="off"></label>
+      <label><span class="label">Billing month</span><select id="invMonth"></select></label>
       <label><span class="label">Invoice date</span><input id="invDate" type="date"></label>
       <label><span class="label">Due date</span><input id="invDue" type="date"></label>
       <label><span class="label">Lines</span>
@@ -323,6 +324,6 @@ tfoot td { font-weight: 600; border-bottom: 0; border-top: 2px solid var(--ink);
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=invoice-billing-month"></script>
 </body>
 </html>
